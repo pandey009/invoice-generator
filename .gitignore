@@ -1,0 +1,4 @@
+__pycache__/
+invoices/
+*.log
+.DS_Store

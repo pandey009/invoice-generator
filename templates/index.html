@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BillPro | Smart Invoice Generator</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #0f172a;
+            --glass: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        body {
+            background: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-image: radial-gradient(circle at top left, #1e1b4b, transparent), 
+                              radial-gradient(circle at bottom right, #312e81, transparent);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            padding: 2rem;
+        }
+
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 1.5rem;
+            padding: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 { font-size: 2.5rem; margin-bottom: 2rem; text-align: center; font-weight: 800; background: linear-gradient(to right, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .form-group { margin-bottom: 1.5rem; }
+        label { display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.875rem; }
+        input, textarea {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--glass-border);
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            color: white;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus { border-color: var(--primary); }
+
+        .items-section { margin-top: 2rem; }
+        .item-row { display: grid; grid-template-columns: 1fr 80px 120px 50px; gap: 1rem; margin-bottom: 1rem; align-items: end; }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 0.75rem;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+
+        .btn-primary { background: var(--primary); color: white; padding: 1rem 2rem; width: 100%; font-size: 1.125rem; margin-top: 2rem; }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); }
+
+        .btn-add { background: rgba(255,255,255,0.05); color: var(--text-main); padding: 0.5rem 1rem; margin-top: 1rem; border: 1px dashed var(--glass-border); }
+        .btn-add:hover { background: rgba(255,255,255,0.1); }
+
+        .btn-remove { background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 0.5rem; }
+
+        #result { margin-top: 2rem; text-align: center; display: none; padding: 1.5rem; border-radius: 1rem; background: rgba(16, 185, 129, 0.1); border: 1px solid #10b981; }
+        .download-link { color: #10b981; font-weight: bold; text-decoration: none; display: block; margin-top: 0.5rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="glass-card">
+            <h1>📄 BillPro Generator</h1>
+            <div id="invoiceForm">
+                <div class="form-group">
+                    <label>Client Name</label>
+                    <input type="text" id="client_name" placeholder="Satyam Pandey">
+                </div>
+                <div class="form-group">
+                    <label>Client Address</label>
+                    <textarea id="client_address" rows="2" placeholder="Varanasi, India"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Client Email</label>
+                    <input type="email" id="client_email" placeholder="example@gmail.com">
+                </div>
+
+                <div class="items-section">
+                    <label style="font-weight: bold; font-size: 1rem; margin-bottom: 1rem;">Line Items</label>
+                    <div id="items-container">
+                        <div class="item-row">
+                            <div><label>Description</label><input type="text" class="item-desc" placeholder="Service Name"></div>
+                            <div><label>Qty</label><input type="number" class="item-qty" value="1"></div>
+                            <div><label>Price</label><input type="number" class="item-price" placeholder="0.00"></div>
+                            <button class="btn-remove" onclick="this.parentElement.remove()">✕</button>
+                        </div>
+                    </div>
+                    <button class="btn-add" onclick="addItem()">+ Add Item</button>
+                </div>
+
+                <button class="btn-primary" onclick="generateInvoice()">Generate PDF Invoice</button>
+            </div>
+
+            <div id="result">
+                <p>✅ Invoice Generated Successfully!</p>
+                <a href="#" id="downloadBtn" class="download-link">Click here to Download PDF</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function addItem() {
+            const container = document.getElementById('items-container');
+            const row = document.createElement('div');
+            row.className = 'item-row';
+            row.innerHTML = `
+                <div><input type="text" class="item-desc" placeholder="Service Name"></div>
+                <div><input type="number" class="item-qty" value="1"></div>
+                <div><input type="number" class="item-price" placeholder="0.00"></div>
+                <button class="btn-remove" onclick="this.parentElement.remove()">✕</button>
+            `;
+            container.appendChild(row);
+        }
+
+        async function generateInvoice() {
+            const data = {
+                client_name: document.getElementById('client_name').value,
+                client_address: document.getElementById('client_address').value,
+                client_email: document.getElementById('client_email').value,
+                items: []
+            };
+
+            const rows = document.querySelectorAll('.item-row');
+            rows.forEach(row => {
+                data.items.push({
+                    desc: row.querySelector('.item-desc').value,
+                    qty: parseFloat(row.querySelector('.item-qty').value),
+                    price: parseFloat(row.querySelector('.item-price').value)
+                });
+            });
+
+            const res = await fetch('/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await res.json();
+            if (result.success) {
+                document.getElementById('result').style.display = 'block';
+                const dlBtn = document.getElementById('downloadBtn');
+                dlBtn.href = result.download_url;
+                dlBtn.textContent = `Download ${result.invoice_id}.pdf`;
+            } else {
+                alert('Error: ' + result.error);
+            }
+        }
+    </script>
+</body>
+</html>
